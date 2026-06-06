@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Chess } from 'chess.js';
 import { BattleSequence } from '../BattleSequence.js';
-import { createPieceTextures } from '../pieceArt.js';
+import { PIECE_NAMES, TEAM_STYLES, preloadPieceArt } from '../pieceArt.js';
 
 const BOARD_SIZE = 720;
 const SQ = BOARD_SIZE / 8;
@@ -25,6 +25,10 @@ export class GameScene extends Phaser.Scene {
     this.startingHistory = data?.history ?? [];
   }
 
+  preload() {
+    preloadPieceArt(this);
+  }
+
   create() {
     this.chess = this.startingFen ? new Chess(this.startingFen) : new Chess();
     this.pieces = new Map();
@@ -35,7 +39,6 @@ export class GameScene extends Phaser.Scene {
     this.audioContext = null;
     this.moveHistory = [...this.startingHistory];
 
-    createPieceTextures(this);
     this.drawBoard();
     this.spawnPieces();
     this.battle = new BattleSequence(this);
@@ -82,18 +85,29 @@ export class GameScene extends Phaser.Scene {
 
   createPiece(square, piece) {
     const { x, y } = this.squareToPoint(square);
-    const sprite = this.add.image(x, y, `${piece.type}-${piece.color}`)
-      .setScale(0.93)
+    const style = TEAM_STYLES[piece.color];
+    const base = this.add.ellipse(x, y + 32, 64, 20, style.base, 0.3)
+      .setStrokeStyle(2, style.base, 0.85)
+      .setDepth(3);
+    const sprite = this.add.image(x, y, `character-${PIECE_NAMES[piece.type]}`)
+      .setScale(0.5)
+      .setTint(style.tint)
       .setDepth(5);
 
     sprite.pieceType = piece.type;
     sprite.pieceColor = piece.color;
+    sprite.displayScale = 0.5;
+    sprite.teamTint = style.tint;
+    sprite.baseMarker = base;
+    sprite.homeY = y;
     sprite.startIdle = () => {
       sprite.idleTween?.stop();
       sprite.idleTween = this.tweens.add({
         targets: sprite,
-        y: y - 3,
-        duration: 650 + Math.random() * 250,
+        y: sprite.homeY - 3,
+        scaleY: sprite.displayScale * 1.018,
+        scaleX: sprite.displayScale * 0.988,
+        duration: 720 + Math.random() * 260,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',
@@ -101,7 +115,7 @@ export class GameScene extends Phaser.Scene {
     };
     sprite.stopIdle = () => {
       sprite.idleTween?.stop();
-      sprite.setY(sprite.y);
+      sprite.setScale(sprite.displayScale);
     };
     sprite.startIdle();
     this.pieces.set(square, sprite);
@@ -222,6 +236,7 @@ export class GameScene extends Phaser.Scene {
     if (defender) {
       await this.battle.playCapture(attacker, defender, destination);
       defender.idleTween?.stop();
+      defender.baseMarker?.destroy();
       defender.destroy();
       this.pieces.delete(captureSquare);
     } else {
@@ -248,6 +263,7 @@ export class GameScene extends Phaser.Scene {
 
     if (move.promotion) {
       attacker.idleTween?.stop();
+      attacker.baseMarker?.destroy();
       attacker.destroy();
       this.pieces.delete(move.to);
       this.createPiece(move.to, { type: move.promotion, color: move.color });
@@ -256,18 +272,9 @@ export class GameScene extends Phaser.Scene {
 
   resetIdleAnchor(sprite, y) {
     sprite.stopIdle();
-    sprite.startIdle = () => {
-      sprite.idleTween?.stop();
-      sprite.idleTween = this.tweens.add({
-        targets: sprite,
-        y: y - 3,
-        duration: 700,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    };
+    sprite.homeY = y;
     sprite.setY(y);
+    sprite.baseMarker?.setPosition(sprite.x, y + 32);
     sprite.startIdle();
   }
 
@@ -304,18 +311,67 @@ export class GameScene extends Phaser.Scene {
     this.playCheckSound();
   }
 
-  spawnImpact(x, y) {
-    for (let i = 0; i < 12; i += 1) {
-      const spark = this.add.rectangle(x, y, 6, 6, i % 2 ? COLORS.selected : COLORS.capture).setDepth(30);
-      const angle = (Math.PI * 2 * i) / 12;
+  spawnImpact(x, y, strength = 1) {
+    const count = Math.round(10 + strength * 5);
+    for (let i = 0; i < count; i += 1) {
+      const spark = this.add.rectangle(
+        x,
+        y,
+        5 + strength * 2,
+        5 + strength * 2,
+        i % 2 ? COLORS.selected : COLORS.capture,
+      ).setDepth(30);
+      const angle = (Math.PI * 2 * i) / count;
       this.tweens.add({
         targets: spark,
-        x: x + Math.cos(angle) * Phaser.Math.Between(35, 75),
-        y: y + Math.sin(angle) * Phaser.Math.Between(35, 75),
+        x: x + Math.cos(angle) * Phaser.Math.Between(35, 65 + strength * 18),
+        y: y + Math.sin(angle) * Phaser.Math.Between(35, 65 + strength * 18),
         alpha: 0,
         angle: 180,
         duration: 380,
         onComplete: () => spark.destroy(),
+      });
+    }
+  }
+
+  createSlash(x, y, direction, color, scale = 1) {
+    const slash = this.add.graphics().setDepth(29);
+    slash.lineStyle(7 * scale, color, 0.95);
+    slash.beginPath();
+    slash.arc(x, y, 34 * scale, direction > 0 ? -1.2 : 1.9, direction > 0 ? 1.2 : 4.3);
+    slash.strokePath();
+    slash.setAlpha(0);
+    this.tweens.add({
+      targets: slash,
+      alpha: 1,
+      scale: 1.3,
+      duration: 70,
+      yoyo: true,
+      hold: 35,
+      onComplete: () => slash.destroy(),
+    });
+  }
+
+  createMagicBurst(x, y) {
+    const ring = this.add.circle(x, y, 12).setStrokeStyle(6, 0xd791ff, 0.9).setDepth(28);
+    this.tweens.add({
+      targets: ring,
+      radius: 55,
+      alpha: 0,
+      duration: 320,
+      onComplete: () => ring.destroy(),
+    });
+    for (let i = 0; i < 8; i += 1) {
+      const rune = this.add.star(x, y, 4, 3, 8, 0xffe69a).setDepth(29);
+      const angle = (Math.PI * 2 * i) / 8;
+      this.tweens.add({
+        targets: rune,
+        x: x + Math.cos(angle) * 55,
+        y: y + Math.sin(angle) * 55,
+        angle: 120,
+        alpha: 0,
+        duration: 360,
+        onComplete: () => rune.destroy(),
       });
     }
   }
