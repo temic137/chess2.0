@@ -99,25 +99,6 @@ export class GameScene extends Phaser.Scene {
     sprite.displayScale = 0.5;
     sprite.teamTint = style.tint;
     sprite.baseMarker = base;
-    sprite.homeY = y;
-    sprite.startIdle = () => {
-      sprite.idleTween?.stop();
-      sprite.idleTween = this.tweens.add({
-        targets: sprite,
-        y: sprite.homeY - 3,
-        scaleY: sprite.displayScale * 1.018,
-        scaleX: sprite.displayScale * 0.988,
-        duration: 720 + Math.random() * 260,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    };
-    sprite.stopIdle = () => {
-      sprite.idleTween?.stop();
-      sprite.setScale(sprite.displayScale);
-    };
-    sprite.startIdle();
     this.pieces.set(square, sprite);
     return sprite;
   }
@@ -235,7 +216,6 @@ export class GameScene extends Phaser.Scene {
 
     if (defender) {
       await this.battle.playCapture(attacker, defender, destination);
-      defender.idleTween?.stop();
       defender.baseMarker?.destroy();
       defender.destroy();
       this.pieces.delete(captureSquare);
@@ -262,7 +242,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (move.promotion) {
-      attacker.idleTween?.stop();
       attacker.baseMarker?.destroy();
       attacker.destroy();
       this.pieces.delete(move.to);
@@ -271,11 +250,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   resetIdleAnchor(sprite, y) {
-    sprite.stopIdle();
-    sprite.homeY = y;
     sprite.setY(y);
     sprite.baseMarker?.setPosition(sprite.x, y + 32);
-    sprite.startIdle();
   }
 
   finishTurn(move) {

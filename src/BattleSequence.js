@@ -33,7 +33,6 @@ export class BattleSequence {
   }
 
   async playMove(piece, destination) {
-    piece.stopIdle();
     const startY = piece.y;
     const distance = Phaser.Math.Distance.Between(piece.x, piece.y, destination.x, destination.y);
     const duration = Phaser.Math.Clamp(distance * 2.6, 240, 520);
@@ -81,12 +80,9 @@ export class BattleSequence {
 
     await Promise.all([travel, baseTravel, steps]);
     piece.setAngle(0).setScale(piece.displayScale);
-    piece.startIdle();
   }
 
   async playCapture(attacker, defender, destination) {
-    attacker.stopIdle();
-    defender.stopIdle();
     attacker.setDepth(20);
     defender.setDepth(19);
     const direction = this.direction(attacker, defender);
@@ -100,7 +96,6 @@ export class BattleSequence {
       .setAlpha(1)
       .setScale(attacker.displayScale)
       .setDepth(5);
-    attacker.startIdle();
   }
 
   async approach(attacker, defender, distance, duration = 220) {

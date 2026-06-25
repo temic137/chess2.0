@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Chess 2.0 - a playable pixel-art chess game with animated battles."
+    />
+    <title>Chess 2.0</title>
+    <script type="module" crossorigin src="/assets/index-CAkFIhaQ.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-C1lpD5by.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">TACTICAL PIXEL COMBAT</p>
+          <h1>CHESS <span>2.0</span></h1>
+        </div>
+        <button id="sound-toggle" class="icon-button" type="button" aria-label="Toggle sound">
+          SOUND: ON
+        </button>
+      </header>
+
+      <section class="game-layout">
+        <aside class="panel briefing">
+          <p class="panel-label">BATTLE LOG</p>
+          <div id="turn-badge" class="turn-badge">WHITE TO MOVE</div>
+          <p id="status-text" class="status-text">Select a warrior to begin.</p>
+          <ol id="move-list" class="move-list"></ol>
+        </aside>
+
+        <div class="board-frame">
+          <div class="corner corner-tl"></div>
+          <div class="corner corner-tr"></div>
+          <div class="corner corner-bl"></div>
+          <div class="corner corner-br"></div>
+          <div id="game"></div>
+        </div>
+
+        <aside class="panel controls">
+          <p class="panel-label">COMMANDS</p>
+          <button id="new-game" class="action-button" type="button">NEW BATTLE</button>
+          <button id="undo-move" class="action-button secondary" type="button">UNDO MOVE</button>
+          <div class="instructions">
+            <p><strong>1.</strong> Select one of your warriors.</p>
+            <p><strong>2.</strong> Choose a marked destination.</p>
+            <p><strong>3.</strong> Capture the enemy king.</p>
+          </div>
+          <div class="legend">
+            <span><i class="dot legal"></i> Legal move</span>
+            <span><i class="dot capture"></i> Capture</span>
+          </div>
+        </aside>
+      </section>
+
+      <footer>
+        <span>LOCAL TWO-PLAYER MODE</span>
+        <span>BUILT WITH PHASER + CHESS.JS</span>
+      </footer>
+    </main>
+
+    <div id="promotion-modal" class="modal" hidden>
+      <div class="modal-card">
+        <p class="panel-label">PROMOTE WARRIOR</p>
+        <h2>Choose a new rank</h2>
+        <div id="promotion-options" class="promotion-options"></div>
+      </div>
+    </div>
+
+  </body>
+</html>
